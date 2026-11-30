@@ -35,7 +35,18 @@ It prints `FILE:LINE: [Rn] message` for each violation and exits 1 if there are 
 6. **No bare `|` in a Markdown table row, including inside `$...$`.** The renderer treats it as a cell separator. Use `\vert` for absolute values and norms (`$\vert t\vert$`) and `\mid` for "such that". A `|` in math outside tables is fine.
 7. **No backticks inside math mode** (not even inside `\text`).
 8. **Nested Markdown lists are indented by 4 spaces per level**, and a blank line precedes every top-level list (otherwise the renderer may not recognise the list).
-9. **List items that contain empty line(s)** (e.g. to separate a sublist from the bulk text) **must be delimited by a newline** on either side.
+9. **A list item that contains a blank line** (before a continuation paragraph after a sublist, a table, a display block) **needs a blank line before it and a blank line before the next item of the same list.** Otherwise the renderer reads the next item as a lazy continuation of the item's last paragraph, and every later item of the list collapses into running text. Blank lines between items are always allowed; when in doubt, put one before every item.
+    ```
+    - First item.
+
+    - Item with a sublist and a continuation:
+        - sub-item;
+        - sub-item.
+
+        Continuation paragraph of the item.
+
+    - Next item.
+    ```
 
 These rules apply to every Markdown file of an opted-in project, code READMEs included.
 
@@ -54,8 +65,8 @@ Formulas in code READMEs are LaTeX too, never ASCII math like `L^2`, `sqrt(3)` o
     - It accepts `\,` next to a differential.
     - `\quad` and `\qquad` are reported as warnings, to judge against Exception 2.
 - **Rule 3.** It flags blank lines in `$$` blocks and blocks that start or end with `\\`.
-- **Rules 4, 5, 7 and 8.** It checks each of them fully.
+- **Rules 4, 5, 7, 8 and 9.** It checks each of them fully. For rule 9 an item ends at the first non-blank line indented no deeper than its marker that is a list item or follows a blank line; it is reported if a blank line lies inside it and no blank line precedes it (when it has an earlier sibling) or its next sibling.
 - **Rule 6.** It also flags a row whose count of `|` differs from the header's.
-- **Not checked.** Rules 2 and 9, and long formulas set side by side (rule 3), need your own judgement.
+- **Not checked.** Rule 2, and long formulas set side by side (rule 3), need your own judgement.
 
 Text inside code spans and fenced code blocks is ignored.

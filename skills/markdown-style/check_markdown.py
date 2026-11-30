@@ -162,6 +162,55 @@ def check_lists(lines, skip, report):
                 report(k, "R8", "no blank line before list")
 
 
+def indent_of(line):
+    """Return the number of leading spaces of a line."""
+    return len(line) - len(line.lstrip(" "))
+
+
+def check_loose_items(lines, skip, report):
+    """Check rule 9: a list item containing a blank line has a blank line before it and before its next sibling.
+
+    An item at indent d ends at the first non-blank line with indent <= d that is a list item or follows
+    a blank line (a non-blank line at indent <= d right after the item text is a lazy continuation).
+    """
+    n = len(lines)
+    blank = [not line.strip() and (k + 1) not in skip for k, line in enumerate(lines)]
+    for k in range(1, n + 1):
+        line = lines[k - 1]
+        m = LIST_ITEM.match(line)
+        if k in skip or not m:
+            continue
+        d = len(m.group(1))
+        end, inner, seen_blank = n + 1, False, False
+        for j in range(k + 1, n + 1):
+            if blank[j - 1]:
+                seen_blank = True
+                continue
+            other = lines[j - 1]
+            if j not in skip and indent_of(other) <= d and (LIST_ITEM.match(other) or seen_blank):
+                end = j
+                break
+            inner = inner or seen_blank
+            seen_blank = False
+        if not inner:
+            continue
+        # previous sibling: nearest earlier non-blank line outside skip with indent <= d
+        prev_sibling = False
+        for j in range(k - 1, 0, -1):
+            other = lines[j - 1]
+            if blank[j - 1] or j in skip or indent_of(other) > d:
+                continue
+            mm = LIST_ITEM.match(other)
+            prev_sibling = bool(mm) and len(mm.group(1)) == d
+            break
+        if prev_sibling and not blank[k - 2]:
+            report(k, "R9", "item contains a blank line but has none before it")
+        nxt = lines[end - 1] if end <= n else ""
+        mm = LIST_ITEM.match(nxt)
+        if mm and len(mm.group(1)) == d and not blank[end - 2]:
+            report(end, "R9", f"previous item (line {k}) contains a blank line but this item has none before it")
+
+
 def check_file(path):
     """Return the sorted list of (line, code, message) violations of one file."""
     with open(path, encoding="utf-8") as f:
@@ -181,6 +230,7 @@ def check_file(path):
             display_lines.update(range(start, start + content.count("\n") + 1))
         check_math(segment, report, table_lines)
     check_lists(lines, fenced | display_lines, report)
+    check_loose_items(lines, fenced | display_lines, report)
     return sorted(found)
 
 
