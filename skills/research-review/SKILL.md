@@ -25,6 +25,7 @@ Follow skill `research-writing` (standards, budgets, reading rules, paper librar
     - Work from the shortlist and the notes, never from raw TeX dumps.
     - Before stating them, **re-check the 3–5 most contested or surprising claims directly in the source**.
     - State what each paper actually shows; tag abstract-only claims as such.
+    - **Build the reference list with `refs.py lookup`** for every cited paper, core or peripheral, and finish with `refs.py check` (skill `research-writing`, "References format").
 
 ## Style of a review
 

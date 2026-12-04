@@ -34,7 +34,8 @@ The brief gives you:
 4. **Assign labels:** initials of the authors' surnames plus the two-digit year.
     - For up to four authors use every initial, e.g. `DR13` (Dubail, Read 2013), `FKCR25`. For more authors use the first four.
     - For a single author use the first three letters of the surname, e.g. `Rad22`.
-    - If a label in `INDEX.tsv` belongs to a different paper, append `b`, `c`, ... (e.g. `PWD20b`).
+    - If a label in `INDEX.tsv` belongs to a different paper, append `b`, `c`, ... (e.g. `PWD20b`). `INDEX.tsv` also has rows for papers cited earlier but never downloaded; they keep their label too.
+    - For a journal-only paper give its DOI in the arXiv-ID column, as `doi:DOI`.
 5. **Deduplicate** (arXiv and journal versions are one entry). In triage mode, give every paper **exactly one owning file**.
 
 ## Output

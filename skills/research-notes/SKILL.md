@@ -13,6 +13,7 @@ Follow skill `research-writing` (standards, budgets, references, paper library),
 2. **Before a notes file is finished**, run the `lit-searcher` agent on each new result or method of the file (one agent per file, with a list of the results; do not search per sentence). Download and read only papers that turn out to be decisive, using `paper-extractor` and the budgets of `research-writing`.
 3. **Every nontrivial claim then either cites prior work** inline, or says "derived here; no prior reference found (searched: …)" with a short description of what was searched. Standard textbook facts get a textbook or review reference.
 4. Notes may cite reviews in other directories of the same root (skill `project-layout`, "Cross-references") rather than repeating them, where that does not cost self-containedness of the argument.
+5. **Every cited paper is verified and recorded** with `refs.py lookup`, and the file passes `refs.py check` before it is finished (skill `research-writing`, "References format").
 
 ## Derivations
 

@@ -27,6 +27,8 @@ Read first: `~/.claude/skills/research-writing/SKILL.md`, `~/.claude/skills/mark
     need further work; References. Tables and figures numbered within the file.
 - **References**: every label cited in the body has an entry; take entries from the sources. Then
     run `python3 ~/.claude/skills/notes-refactor/refcheck.py TARGET` and fix what it reports.
+    Run `python3 ~/.claude/skills/research-writing/refs.py check TARGET` and report (do not fix)
+    what it finds: fixing reference entries is the main session's job.
 - **Never edit any file other than the target.** If another file needs a change, report it.
 - Run `python3 ~/.claude/skills/markdown-style/check_markdown.py TARGET` and fix all errors.
 - Stay within the word count of the brief (hard cap about 4000 words excluding references); if the

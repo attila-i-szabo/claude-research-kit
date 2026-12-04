@@ -6,7 +6,7 @@ Skills, agents and hooks for writing physics literature reviews, research notes 
 
 | Piece | Kind | Purpose |
 |---|---|---|
-| `skills/research-writing` | skill | Shared standards: audience, rigour, citations, references, state not history, budgets, agent hygiene, reading rules, paper library |
+| `skills/research-writing` | skill | Shared standards: audience, rigour, citations, references, state not history, budgets, agent hygiene, reading rules, paper library; `refs.py` verifies journal references and keeps the library index |
 | `skills/research-review` | skill | Literature-review pipeline: triage → extraction → writing; evidence ledgers |
 | `skills/research-notes` | skill | Notes with new results: required literature checks, derivations, notes about code and runs |
 | `skills/project-layout` | skill | Project root, numbered notes files, nested notes directories, READMEs (notes and code), cross-references, splitting and merging, museum of dead ends |
@@ -48,7 +48,7 @@ For a project that predates the kit (for the notes themselves, follow skill `not
 
 1. **One `CLAUDE.md` at the root.** Merge every nested `CLAUDE.md` (e.g. `notes/CLAUDE.md`) into the root one, keeping only true project overrides. A nested one makes its directory a separate root, which breaks cross-references and the hook's opt-in. Drop rules the skills already state.
 2. **Rewrite the root `CLAUDE.md` from the template**: name the skills, declare the Python tier, and state any non-default working directory or figure location.
-3. **Papers into the library.** Move each paper to `~/Science/papers/LABEL/LABEL.pdf`, extract any source tarballs there (extract only), append a line to `INDEX.tsv`, and replace the project copy with a symlink (`ln -s ~/Science/papers/LABEL notes/papers/LABEL`). Check for label collisions first.
+3. **Papers into the library.** Move each paper to `~/Science/papers/LABEL/LABEL.pdf`, extract any source tarballs there (extract only), record it with `refs.py lookup LABEL:ID` (skill `research-writing`), and replace the project copy with a symlink (`ln -s ~/Science/papers/LABEL notes/papers/LABEL`). Check for label collisions first.
 4. **Labels and cross-references.** Give each notes file the H1 `# LABEL — Title` and rewrite references to other files as File `NN`, §x.y (skill `project-layout`). Replace citations of code by line number with the names of functions or arrays.
 5. **Code.** Before refactoring, record the outputs of every script on small inputs; afterwards, compare them exactly. Run black once over the whole code directory, so that the hook does not reformat files piecemeal later.
 6. **Code README** to the structure of `project-layout`, with calling sequences checked against the scripts.
@@ -57,7 +57,7 @@ For a project that predates the kit (for the notes themselves, follow skill `not
 
 ## Paper library
 
-Downloaded papers live in `~/Science/papers/` (`LABEL/LABEL.pdf`, arXiv source, `notes.md`; index `INDEX.tsv`), shared by all projects. See skill `research-writing`.
+Downloaded papers live in `~/Science/papers/` (`LABEL/LABEL.pdf`, arXiv source, `notes.md`), shared by all projects. `INDEX.tsv` there is the bibliographic database of every downloaded or cited paper, with verified journal references; it is written by `skills/research-writing/refs.py`. See skill `research-writing`.
 
 ## Changing the kit
 
