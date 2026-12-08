@@ -67,6 +67,13 @@ The reference list stays complete even when per-paper detail is cut.
 
 Illustrate key results with figures where useful. Scripts go in the notes directory's `code/` and generated figures in `figures/` (skill `project-layout`). In the Markdown, say which script generates which figure, and link with `![alt text](figures/fig.png)`. Code style follows skill `python-style`.
 
+**Every figure has an extended caption**, so that a reader, human or Claude, learns what it shows without rendering it (see "Reading rules"). The caption is a visible italic paragraph below the image, starting `*Fig. N.`, at most about 150 words, and does not count towards the file's word budget. It has two parts:
+
+1. **What is plotted:** panels, axes, colours, markers, and the script that generates it.
+2. **What it shows:** the features to see, with numbers, and what was checked by eye (an edge at a given position, no artefacts at a seam).
+
+Write the caption when you first view the final figure. A regenerated figure gets its caption re-checked in the same pass, like any other description of changed content.
+
 ## State, not history
 
 - The notes contain only the **current state of the argument**, not a revision history.
@@ -87,20 +94,21 @@ Fix these budgets before searching:
     - Prefer tables, evidence ledgers and short verdicts over per-paper prose.
 - **Full reads:** at most about **6–8 decisive papers per file**. These are papers whose numbers enter a table or verdict, or that are party to a dispute. Treat everything else at the abstract or targeted-grep level, and say so in the text.
 - **Brevity must not drop sources.** Only per-paper detail is cut.
+- **Output budgets.** Images and long tool outputs stay in context and are re-read on every later turn. Scripts print only the numbers the text and captions need; check a figure through printed diagnostics while iterating, and view it once, when it is final (skill `data-analysis`).
 
 ## Agent hygiene
 
 - **Briefs.** Spawn fresh agents with compact, self-contained briefs, not forks of long contexts. Every brief states the scope, the budgets, the output path, the note schema and a maximum length for the reply.
-- **Models.** Use Sonnet for searching, downloading and extraction (agents `lit-searcher`, `paper-extractor`). Reserve Opus for writing, derivations and verification.
+- **Models.** Use Sonnet for searching, downloading and extraction (agents `lit-searcher`, `paper-extractor`). Reserve Opus for writing, derivations and verification, and use general-purpose Opus agents for the analysis of independent data units (skill `data-analysis`).
 - **Concurrency.** Run **at most 3–4 agents at a time.** Many parallel Opus agents exhaust the session limit and get killed mid-task.
 - **Return paths, not content.** Agents write to files as they go and reply with paths, so nothing is lost if an agent is killed.
 
 ## Reading rules
 
+- **Learn a figure's content from its caption and alt text, not by rendering it.** This holds for figures in papers and in notes alike. Render a figure only when it seems particularly valuable and the caption and text do not answer the question: the needed numbers exist only in the plot, the caption is missing or vague, or the figure was regenerated since its caption was written.
 - **Never `cat` or Read a whole TeX file.** Read the abstract, the introduction's summary of results, the conclusions and the figure captions. Then `grep` for the specific numbers or claims, with about ±5 lines of context. Stop at the bibliography.
 - When claims matter, work from the extracted arXiv source rather than the PDF text where available.
 - Keep a **verbatim quote with its line reference** for each disputed claim.
-- **Render a figure only when the needed numbers exist only in a plot.**
 - **Cap tool output** (`head`, filters). Search results and directory listings should never flood the context.
 
 ## Paper library
