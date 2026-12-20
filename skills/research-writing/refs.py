@@ -13,8 +13,14 @@ downloaded.
 Usage:
     python3 refs.py lookup LABEL:ARXIV_ID ... [--force]   # verify, update INDEX, print lines
     python3 refs.py lookup LABEL ...                      # same, arXiv ID taken from INDEX
-    python3 refs.py lookup LABEL:doi:DOI ...              # journal-only paper (no arXiv)
+    python3 refs.py lookup 'LABEL:doi:DOI' ...            # journal-only paper or book (no arXiv);
+                                                          # quote it: DOIs may contain parentheses
     python3 refs.py check FILE ...                        # compare reference lists with INDEX
+
+A DOI given by hand is looked up on Crossref, then on DataCite (e-periodica, Zenodo, ...);
+one known to neither is reported as an error and nothing is recorded. Books get the journal
+reference 'Publisher (year)'; DataCite records have no volume or page, so their journal
+reference must be completed by hand in INDEX.tsv.
 
 ``lookup`` reads authors, title, year and the author-supplied DOI from the arXiv API, then
 verifies the journal version on Crossref (by DOI, or by a title-and-author search when
@@ -37,6 +43,7 @@ import re
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -85,7 +92,7 @@ def write_index(index):
     with open(tmp, "w") as f:
         f.write("\t".join(COLUMNS) + "\n")
         for rec in index.values():
-            f.write("\t".join(rec[c].replace("\t", " ") for c in COLUMNS) + "\n")
+            f.write("\t".join(" ".join(rec[c].split()) for c in COLUMNS) + "\n")
     os.replace(tmp, path)
 
 
@@ -111,11 +118,74 @@ def arxiv_records(ids):
     return out
 
 
+def mathml_text(e):
+    """Plain text of a MathML element: 'nu=1/2+1/2', 'QED3', 'Z_k' for fractions, scripts, rows."""
+    tag = e.tag.split("}")[-1]
+    kids = [mathml_text(c) for c in e]
+    if tag == "mfrac" and len(kids) == 2:
+        return f"{kids[0]}/{kids[1]}"
+    if tag == "msup" and len(kids) == 2:
+        return f"{kids[0]}^{kids[1]}"
+    if tag == "msub" and len(kids) == 2 and not kids[1].isdigit():
+        return f"{kids[0]}_{kids[1]}"
+    return (e.text or "").strip() + "".join(kids)
+
+
+def clean_title(s):
+    """Plain one-line title: inline MathML rendered as text, other markup removed."""
+    s = re.sub(r">\s+<", "><", s)
+
+    def math(m):
+        x = re.sub(r"\sxmlns(:\w+)?=\"[^\"]*\"", "", m.group(0))
+        x = re.sub(r"<(/?)\w+:", r"<\1", x)
+        try:
+            return " " + mathml_text(ET.fromstring(x)) + " "
+        except ET.ParseError:
+            return " " + re.sub(r"<[^>]+>", "", m.group(0)) + " "
+
+    s = re.sub(r"<(\w+:)?math\b.*?</(\w+:)?math>", math, s, flags=re.S)
+    s = " ".join(re.sub(r"<[^>]+>", "", s).split())
+    return re.sub(r" ([,.:;)]|-(?=\w))", r"\1", s)
+
+
 def crossref_work(doi):
+    """Crossref record of a DOI, or None if Crossref does not know it (HTTP 404)."""
     try:
         return json.loads(get("https://api.crossref.org/works/" + urllib.parse.quote(doi)))["message"]
-    except Exception:
-        return None
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def datacite_work(doi):
+    """DataCite record of a DOI (e-periodica, Zenodo, ...) in the shape of a Crossref record, or None.
+
+    DataCite has no volume or page, so ``journal_ref`` falls back to the publisher and year and
+    is flagged for a hand edit by ``lookup``.
+    """
+    try:
+        d = json.loads(get("https://api.datacite.org/dois/" + urllib.parse.quote(doi)))["data"]["attributes"]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+    authors = []
+    for c in d.get("creators", []):
+        fam, given = c.get("familyName"), c.get("givenName")
+        if not fam:  # only "Halperin, B.I." given
+            fam, _, given = c.get("name", "").partition(",")
+        authors.append({"family": fam.strip(), "given": (given or "").strip()})
+    year = d.get("publicationYear")
+    return {
+        "DOI": d.get("doi", doi),
+        "type": "datacite",
+        "title": [t["title"] for t in d.get("titles", [])][:1],
+        "author": authors,
+        "publisher": d.get("publisher") if isinstance(d.get("publisher"), str)
+        else (d.get("publisher") or {}).get("name", ""),
+        "issued": {"date-parts": [[int(year)]]} if year else {},
+    }
 
 
 def crossref_search(title, first_author):
@@ -125,7 +195,12 @@ def crossref_search(title, first_author):
 
 
 def journal_ref(w):
-    """Format a Crossref work as 'Phys. Rev. B 85, 205122 (2012)'."""
+    """Format a Crossref work as 'Phys. Rev. B 85, 205122 (2012)'; a book as 'Publisher (2017)'."""
+    books = ("book", "monograph", "edited-book", "reference-book", "datacite")
+    if w.get("type") in books:
+        d = w.get("published-print") or w.get("issued") or {}
+        year = d["date-parts"][0][0] if d.get("date-parts") and d["date-parts"][0][0] else "?"
+        return f"{w.get('publisher') or '?'} ({year})"
     jn = (w.get("short-container-title") or w.get("container-title") or ["?"])[0]
     vol = w.get("volume", "")
     page = w.get("article-number") or (w.get("page") or "").split("-")[0]
@@ -169,8 +244,18 @@ def initials(name):
     return f"{ini} {' '.join(last)}".strip()
 
 
-def author_string(authors):
-    names = [initials(a) for a in authors]
+def crossref_names(w):
+    """Authors of a Crossref/DataCite record as 'P. Di Francesco': initials of the given names only,
+    so that a multi-word family name is never abbreviated."""
+    out = []
+    for x in w.get("author", []):
+        given, fam = x.get("given", "").strip(), x.get("family", "").strip()
+        out.append(f"{initials(given + ' X')[:-2].strip()} {fam}".strip() if given else fam)
+    return out
+
+
+def author_string(authors, formatted=False):
+    names = list(authors) if formatted else [initials(a) for a in authors]
     if len(names) > MAX_AUTHORS:
         names = names[:3] + ["et al."]
     return ", ".join(names)
@@ -192,8 +277,11 @@ def lookup(specs, force):
     index = read_index()
     today = datetime.date.today().isoformat()
     todo = []
+    created = set()
     for spec in specs:
         label, _, ident = spec.partition(":")
+        if label not in index:
+            created.add(label)
         rec = index.get(label) or dict.fromkeys(COLUMNS, "")
         rec["label"] = label
         if ident.startswith("doi:"):
@@ -219,8 +307,22 @@ def lookup(specs, force):
             rec["title"], rec["year"] = a["title"], a["year"]
             rec["authors"] = author_string(a["authors"])
         same_author = []
+        hinted = bool(rec.get("doi_hint"))
         doi = rec.pop("doi_hint", "") or a.get("doi", "")
+        if not a and not doi:
+            print(f"!! {rec['label']}: nothing to look up; give LABEL:ARXIV_ID or LABEL:doi:DOI",
+                  file=sys.stderr)
+            ok = False
+            continue
         w = crossref_work(doi) if doi else None
+        if w is None and doi:
+            w = datacite_work(doi)
+        if w is None and hinted:
+            # A DOI given by hand that resolves nowhere is a wrong DOI, not an unpublished paper.
+            print(f"!! {rec['label']}: DOI {doi} is known neither to Crossref nor to DataCite; "
+                  "check it (DOIs with parentheses must be quoted in the shell)", file=sys.stderr)
+            ok = False
+            continue
         if w is not None and a and not match(w, a["title"], a["authors"]):
             print(f"?? {rec['label']}: DOI {doi} has title '{(w.get('title') or [''])[0]}'; "
                   "check by hand", file=sys.stderr)
@@ -243,9 +345,8 @@ def lookup(specs, force):
         if w is not None:
             rec["doi"], rec["journal_ref"] = w["DOI"].lower(), journal_ref(w)
             if not a:
-                rec["title"] = (w.get("title") or [""])[0]
-                rec["authors"] = author_string(
-                    [f"{x.get('given', '')} {x.get('family', '')}".strip() for x in w.get("author", [])])
+                rec["title"] = clean_title((w.get("title") or [""])[0])
+                rec["authors"] = author_string(crossref_names(w), formatted=True)
                 rec["year"] = rec["journal_ref"][-5:-1]
         else:
             rec["doi"] = rec["journal_ref"] = "-"
@@ -255,7 +356,12 @@ def lookup(specs, force):
             for h in same_author if a else []:
                 print(f"   same first author: {h['DOI']} '{(h.get('title') or [''])[0]}' "
                       f"{journal_ref(h)}", file=sys.stderr)
-        if rec["journal_ref"] != "-" and "." not in rec["journal_ref"].split(" ")[0]:
+        if w is not None and w.get("type") == "datacite":
+            print(f"?? {rec['label']}: DataCite record has no volume or page; journal_ref is "
+                  f"'{rec['journal_ref']}', edit it in INDEX.tsv by hand", file=sys.stderr)
+        elif (rec["journal_ref"] != "-" and "." not in rec["journal_ref"].split(" ")[0]
+              and not (w is not None and w.get("type") in ("book", "monograph", "edited-book",
+                                                            "reference-book"))):
             print(f"?? {rec['label']}: journal name '{rec['journal_ref']}' looks unabbreviated; "
                   "edit journal_ref in INDEX.tsv by hand", file=sys.stderr)
         rec["checked"] = today
@@ -263,6 +369,9 @@ def lookup(specs, force):
         time.sleep(1)
     for rec in index.values():
         rec.pop("doi_hint", None)
+    for label in created:  # a new label whose lookup failed leaves no row behind
+        if not index[label]["checked"]:
+            del index[label]
     write_index(index)
     return ok
 

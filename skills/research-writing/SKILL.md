@@ -55,7 +55,7 @@ Commands:
 ```
 python3 ~/.claude/skills/research-writing/refs.py lookup LABEL:ARXIV_ID ...   # verify, record, print lines
 python3 ~/.claude/skills/research-writing/refs.py lookup LABEL ...            # papers already in the index
-python3 ~/.claude/skills/research-writing/refs.py lookup LABEL:doi:DOI ...    # journal-only, or a match found by hand
+python3 ~/.claude/skills/research-writing/refs.py lookup 'LABEL:doi:DOI' ...  # journal-only or book, or a match found by hand (quote: DOIs contain parentheses)
 python3 ~/.claude/skills/research-writing/refs.py check FILE ...
 ```
 
