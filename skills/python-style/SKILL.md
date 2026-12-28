@@ -13,6 +13,7 @@ Code READMEs follow skill `project-layout`. Cross-references from code to notes 
 
 - Each function has a **single-line docstring**.
 - One script per figure or check, named after what it produces; it says in its module docstring which notes file it serves.
+- Figure scripts follow the layout rules of skill `research-writing`, "Figures and code".
 - Scripts are runnable from the root (`python code/script.py`) and write outputs to the paths given in the notes and the code README. A project's `CLAUDE.md` may name another working directory.
 - A change to a script's command line, config schema or outputs updates the code README in the same pass (skill `project-layout`), with the calling sequence checked against the argument parser.
 

@@ -18,6 +18,7 @@ The audience is the user, as described in the "About me" profile of `~/.claude/C
 Notes must be complete and self-contained as far as practicable.
 
 - **Define carefully every object you use**, with explicit formulas and formal definitions rather than vague explanations. The user considers this very important, so as to avoid confusion and imprecise arguments later.
+- **The central definitions stand in the file that uses them.** A file that reports results on a model, Hamiltonian, ansatz or wave-function family states it explicitly near the start: the formula of every variant studied, with all symbols and parameter ranges, and how the variants differ (a table helps). A cross-reference is enough for the derivation and for secondary details, not for the definition itself. The reader must not have to assemble it from several files.
 - **Do not elide nontrivial math.** That is where confusion starts and errors slip in, and where the user most needs the notes to carry the weight.
 - **Double-check that arguments are watertight** before presenting them as fact. Every step of a derivation must really follow; do not pass off plausible-sounding jumps as checked.
 - Be explicit about what is **derived here**, **cited from the literature**, or **genuinely open**.
@@ -71,6 +72,11 @@ Illustrate key results with figures where useful. Scripts go in the notes direct
 
 1. **What is plotted:** panels, axes, colours, markers, and the script that generates it.
 2. **What it shows:** the features to see, with numbers, and what was checked by eye (an edge at a given position, no artefacts at a seam).
+
+**Layout: readable without going full-screen.**
+
+- **At most three panels side by side**, and two where the panels are dense. Arrange more panels in rows, or split them into several figures. The content decides the number of panels: three meaningful ones make a row of three, never add a fourth to fill a grid.
+- **One figure per case.** Different models, families, ensembles or samples go into separate figures with the same panels and axes, rather than overlaid in one. Overlay cases only where their comparison is the point of the figure.
 
 Write the caption when you first view the final figure. A regenerated figure gets its caption re-checked in the same pass, like any other description of changed content.
 
